@@ -1,0 +1,20 @@
+---
+- name: Ensure Visual Studio Code directories exist.
+  file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+    - "{{ vscode_base_path }}/User"
+
+- name: Ensure Visual Studio Code extensions are installed.
+  command: "code --install-extension {{ item }}"
+  loop: "{{ vscode_extension_control }}"
+  register: vscode_install_extension_result
+  changed_when: '"is already installed" not in vscode_install_extension_result.stdout'
+
+- name: Ensure Visual Studio Code user preferences are set.
+  copy:
+    src: "files/vscode/{{ item }}"
+    dest: "{{ vscode_base_path }}/User/{{ item }}"
+  loop:
+    - "settings.json"

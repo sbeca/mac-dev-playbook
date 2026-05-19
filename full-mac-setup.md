@@ -1,4 +1,4 @@
-# Full Mac Setup Process (for Jeff Geerling)
+# Full Mac Setup Process (for Scott Beca)
 
 There are some things in life that just can't be automated... or aren't 100% worth the time :(
 
@@ -8,111 +8,52 @@ This document covers that, at least in terms of setting up a brand new Mac out o
 
 Before starting, I completed Apple's mandatory macOS setup wizard (creating a local user account, and optionally signing into my iCloud account). Once on the macOS desktop, I do the following (in order):
 
-  - Install Ansible (following the guide in [README.md](README.md))
+  - Rename the Mac machine to something following the format of `Scott's M5 MacBook Pro`, to differentiate the new machine from other machines.
+    - System Settings > General > About > Name.
   - **Sign in to App Store** (since `mas` can't sign in automatically)
-  - Clone mac-dev-playbook to the Mac: `git clone git@github.com:geerlingguy/mac-dev-playbook.git`
-  - Drop `config.yml` from `~/Dropbox/Apps/Config` to the playbook (copy over the network or using a USB flash drive).
-  - Run the playbook.
-    - If there are errors, you may need to finish up other tasks like installing 'old-fashioned' apps first (since I try to place Photoshop in the Dock and it can't be installed automatically). Then, run the playbook again ;)
-  - Start Synchronization tasks:
-    - Open Photos and make sure iCloud sync options are correct
-    - Open Music, make sure computer is authorized, and set Library sync options
-    - Open Dropbox, sign in, and set up sync
+  - Install Apple Rosetta 2: `softwareupdate --install-rosetta --agree-to-license`
+  - Give Terminal permission to manage other applications:
+    - System Settings > Privacy & Security > App Management > add and enable permission for `/System/Applications/Utilities/Terminal.app`
+    - This is required for Ansible to be allowed to properly install Parallels.
+    - Changing this setting requires Terminal to be fully restarted, so can't be done as part of the Ansible automation, which runs within Terminal.
+  - Install Ansible (following the guide in [README.md](README.md))
+  - Clone mac-dev-playbook to the Mac: `mkdir ~/Documents/GitHub && cd ~/Documents/GitHub && git clone https://github.com/sbeca/mac-dev-playbook.git`
+  - Install required Ansible roles for the playbook: `cd ~/Documents/GitHub/mac-dev-playbook && ansible-galaxy install -r requirements.yml`
+  - Run the playbook: `ansible-playbook main.yml --ask-become-pass`
+  - There are currently a few issues that could lead to the playbook hitting an error and failing. If that happens check:
+    - If the errors were during Homebrew package installation and you're running macOS 26.5+, then that might be an issue with the old Ansible version originally installed. Try:
+      - Close and then reopen a new Terminal window, to attempt to use the new Ansible version installed via the previous Ansible run.
+      - Re-run: `export PATH="/opt/homebrew/bin:$PATH:$HOME/Library/Python/3.9/bin"`
+      - Re-run the playbook: `ansible-playbook main.yml --ask-become-pass`
+    - If the errors were during the installation of dockutil, try:
+      - Agree to the Xcode license: `sudo xcodebuild -license agree`
+      - Re-run the playbook: `ansible-playbook main.yml --ask-become-pass`
+    - If `configure_local_llm` is `true` then errors might occur when trying to download models. So try:
+      - Close the Terminal window.
+      - Open the LM Studio app once, and let it do the initial setup, selecting these options:
+        - Skip downloading any models.
+        - Turn on Developer Mode.
+        - Disable starting of local LLM service on login.
+      - Close the LM Studio app.
+      - Open a new Terminal window.
+      - Re-run the playbook: `ansible-playbook main.yml --ask-become-pass`
+  - Once the playbook has successfully run without any errors, restart computer.
   - Install or complete setup for old-fashioned apps:
-    - Open Creative Cloud, sign in, and install needed apps
-    - Open iStat Menus and configure CPU/Net/Temp Combined view
-    - (If required:)
-      - Install [Elgato Stream Deck](https://www.elgato.com/en/downloads)
-        - Open Livestream profile inside `~/Dropbox/Apps/Config/Stream Deck`
-      - Install [Elgato Key Light Air (Control Center)](https://www.elgato.com/en/downloads)
-      - Install [Autodesk Fusion 360](https://www.autodesk.com)
-      - Install Microsoft Office Home & Student 2019 (https://account.microsoft.com/services/)
-      - Install [Fritzing](https://fritzing.org/download/)
-  - Configure FastMail account:
-    - Log into Fastmail
-    - Go to settings, then Privacy & Security
-    - Create a new app password, and on that page, download the configuration file
-    - Open the downloaded profile, then go to System Preferences, and Device Management
-    - Double-click on the Fastmail profile
-    - Click 'Install...' and install it
-    - Configure which accounts are enabled in the 'Internet Accounts' System Preferences pane
-  - Open Calendar and enable personal Google CalDAV account (you have to manually sign in).
-  - Manually copy `~/Development` folder from another Mac (to save time).
+    - Open Google Chrome, accept it as the default web browser, and sign into my Google account.
+    - Open Stats app, and change setting to start at login.
+    - Sign in to Affinity app.
+    - Enter license into Sublime Merge.
+    - Enter license into Parallels.
+    - Open and log into the following apps as required: Discord, Slack, Steam, Signal.
   - Manual settings to automate someday:
-    - Finder:
-      - Disable click-to-show Desktop: `defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false`
     - System Preferences:
-      - Accessibility > Display > Reduce transparency
-      - Keyboard > Keyboard Shortcuts... > Modifier Keys... > Caps Lock to Esc
-      - Keyboard > Key repeat rate to 'Fast', Delay until repeat to 'Short'
       - Privacy & Security > Full Disk Access > enable "Terminal"
-    - Safari:
-      - View > Show Status Bar
-      - Preferences > Advanced > "Show full website address"
-      - Preferences > Advanced > "Show features for web developers"
-      - Install the 'Return YouTube Dislike' Userscript in Userscripts
-    - Dock:
-      - Add jgeerling, Downloads, Applications, and shared "mercury" folders
-  - Final Cut Pro
-    - Install FxFactory and sign in: https://fxfactory.com
-    - Copy contents of `~/Development/youtube/fcpx` into respective directories
-  - These things might be automatable, but I do them manually right now:
-    - Configure Time Machine backup drive
-    - Install Wireguard VPN configurations (if needed)
-
-## To Wrap in Post-provision automation
-
-The following tasks have to wait for the initial Dropbox sync to complete before they'll succeed. So ideally I'll stick this all in a post-provision script but somehow flag it not to run on first provision.
-
-```
-# ZSH Aliases.
-ln -s /Users/jgeerling/Dropbox/Apps/Config/.aliases /Users/jgeerling/.aliases
-
-# Electrum BTC Wallet (open Electrum first).
-ln -s /Users/jgeerling/Dropbox/Apps/Electrum/default_wallet /Users/jgeerling/.electrum/wallets/default_wallet
-
-# SSH setup.
-ssh-keygen  # and create a default key to set up .ssh folder
-sudo ln -s /Users/jgeerling/Dropbox/Apps/Config/ssh/config ~/.ssh/config
-# TODO - Manually copy any shared SSH keys that are needed.
-
-# Ansible setup.
-sudo mkdir -p /etc/ansible
-sudo ln -s /Users/jgeerling/Dropbox/Apps/Config/ansible/ansible.cfg /etc/ansible/ansible.cfg
-sudo ln -s /Users/jgeerling/Dropbox/Apps/Config/ansible/hosts /etc/ansible/hosts
-sudo ln -s /Users/jgeerling/Dropbox/VMs/roles /etc/ansible/roles
-mkdir -p /Users/jgeerling/.ansible
-ln -s /Users/jgeerling/Dropbox/Apps/Config/ansible/galaxy_token /Users/jgeerling/.ansible/galaxy_token
-ln -s /Users/jgeerling/Dropbox/Apps/Config/ansible/mm-vault-password.txt /Users/jgeerling/.ansible/mm-vault-password.txt
-ln -s /Users/jgeerling/Dropbox/VMs/ansible_collections /Users/jgeerling/.ansible/collections
-
-# Final Cut Pro setup. (Open Motion first)
-cp -r /Users/jgeerling/Dropbox/Apps/Config/Motion/Motion\ Templates.localized/ /Users/jgeerling/Movies/Motion\ Templates.localized/
-cp -r /Users/jgeerling/Dropbox/Apps/Config/Motion/Text\ Styles/ /Users/jgeerling/Library/Application\ Support/Motion/Library/Text\ Styles.localized/
-
-# Sequel Ace favorites. (Open Sequel Ace first)
-cp /Users/jgeerling/Dropbox/Apps/Config/Sequel\ Ace/Favorites.plist /Users/jgeerling/Library/Containers/com.sequel-ace.sequel-ace/Data/Library/Application\ Support/Sequel\ Ace/Data/Favorites.plist
-
-# Font setup.
-cp ~/Dropbox/Apps/Config/Fonts/* ~/Library/Fonts/
-
-# Vim setup.
-mkdir -p ~/.vim/autoload
-mkdir -p ~/.vim/bundle
-cd ~/.vim/autoload
-curl https://raw.githubusercontent.com/tpope/vim-pathogen/master/autoload/pathogen.vim > pathogen.vim
-cd ~/.vim/bundle
-git clone https://github.com/preservim/nerdtree.git
-```
 
 ## When formatting old Mac
 
-  - Sign out of Adobe Creative Cloud
-  - Sign out of Panic Sync in Transmit
-  - Deauthorize Apple Music in iTunes/Music App
-  - Make sure anything new merged into `~/Dropbox/Apps/Config`:
-    - Fonts from ~/Library/Fonts
-    - Motion Plugins from ~/Movies/Motion
-    - Final Cut Pro Text Styles in ~/Library/Application Support/Motion/Library/Text Styles
-    - Sequel Ace shortcuts from ~/Library/Containers/com.sequel-ace.sequel-ace/Data/Library/Application\ Support/Sequel\ Ace/Data/Favorites.plist
+  - **TODO:** Check whether I need to reclaim license for Sublime Merge.
+  - **TODO:** Check whether I need to reclaim license for Parallels.
+  - Make sure any changes to `~/Library/Application Support/Code/User/settings.json` have been committed to this repo at path `files/vscode/settings.json`.
+  - Make sure any changes to `~/Library/Preferences/eu.exelban.Stats.plist` have been committed to this repo at path `files/preferences/eu.exelban.Stats.plist`.
+  - Make sure that any other changes to this repo, or the associated `dotfiles` repo, have been committed and pushed.
   - Follow Apple's guide [here](https://support.apple.com/en-au/HT212749)

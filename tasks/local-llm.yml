@@ -1,0 +1,57 @@
+---
+- name: Ensure OpenCode config directory exists.
+  file:
+    path: "{{ local_llm_opencode_config_path | expanduser }}"
+    state: directory
+    mode: "0755"
+  become: false
+
+- name: Check if existing OpenCode configuration exists.
+  ansible.builtin.stat:
+    path: "{{ local_llm_opencode_config_path | expanduser }}/opencode.json"
+  register: _opencode_config_stat
+
+- name: Read existing OpenCode configuration.
+  when: _opencode_config_stat.stat.exists
+  ansible.builtin.slurp:
+    src: "{{ local_llm_opencode_config_path | expanduser }}/opencode.json"
+  register: _opencode_config_raw
+  become: false
+
+- name: Set default OpenCode configuration.
+  ansible.builtin.set_fact:
+    _opencode_config: >-
+      {{ (_opencode_config_raw.content | b64decode | from_json) if _opencode_config_raw.content is defined and _opencode_config_raw.content else { '$schema': 'https://opencode.ai/config.json', 'provider': {} } }}
+
+- name: Build models dict from configured models.
+  ansible.builtin.set_fact:
+    _local_llm_models_dict: "{{ _local_llm_models_dict | default({}) | combine({ item.id: { 'name': item.name_for_opencode } }) }}"
+  loop: "{{ local_llm_models }}"
+  loop_control:
+    label: "{{ item.id }}"
+
+- name: Merge LM Studio provider into OpenCode configuration.
+  ansible.builtin.set_fact:
+    _opencode_config_merged: "{{ _opencode_config | combine({ 'provider': { 'lmstudio': { 'npm': '@ai-sdk/openai-compatible', 'name': 'LM Studio (local)', 'options': { 'baseURL': local_llm_server_url }, 'models': (_opencode_config.get('provider', {}).get('models', {})) | combine(_local_llm_models_dict) } } }, recursive=True) }}"
+
+- name: Write OpenCode configuration.
+  ansible.builtin.copy:
+    content: "{{ _opencode_config_merged | to_nice_json }}"
+    dest: "{{ local_llm_opencode_config_path | expanduser }}/opencode.json"
+    mode: "0644"
+  become: false
+
+- name: Ensure LM Studio MLX (Apple M5) runtime is available.
+  ansible.builtin.command: lms runtime get mlx-llm-mac-arm64-apple-metal-nax-advsimd
+  register: _lms_runtime_result
+  changed_when: "_lms_runtime_result.rc != 0 and 'already installed' not in _lms_runtime_result.stdout | lower"
+  become: false
+
+- name: Download LM Studio models.
+  ansible.builtin.command: "lms get {{ item.download_url if item.download_url is defined else item.id ~ ('@' ~ item.quantization if item.quantization is defined else '') }} --{{ item.format }}"
+  register: _lms_model_result
+  changed_when: "_lms_model_result.rc != 0 and 'already downloaded' not in _lms_model_result.stdout | lower and 'up to date' not in _lms_model_result.stdout | lower"
+  loop: "{{ local_llm_models }}"
+  loop_control:
+    label: "{{ item.id }}{{ '@' ~ item.quantization if item.quantization is defined else '' }}"
+  become: false

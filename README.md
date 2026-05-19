@@ -8,12 +8,14 @@ This playbook installs and configures most of the software I use on my Mac for w
 
 ## Installation
 
+> Note: A more in-depth guide can be found in my full from-scratch setup document here: [full-mac-setup.md](full-mac-setup.md).
+
   1. Ensure Apple's command line tools are installed (`xcode-select --install` to launch the installer).
   2. [Install Ansible](https://docs.ansible.com/ansible/latest/installation_guide/index.html):
 
-     1. Run the following command to add Python 3 to your $PATH: `export PATH="$HOME/Library/Python/3.9/bin:/opt/homebrew/bin:$PATH"`
-     2. Upgrade Pip: `sudo pip3 install --upgrade pip`
-     3. Install Ansible: `pip3 install ansible`
+     1. Run the following command to add Python 3 to your $PATH: `export PATH="/opt/homebrew/bin:$PATH:$HOME/Library/Python/3.9/bin"`
+     2. Upgrade Pip: `/Library/Developer/CommandLineTools/usr/bin/python3 -m pip install --upgrade pip`
+     3. Install Ansible: `pip3 install --user ansible`
 
   3. Clone or download this repository to your local drive.
   4. Run `ansible-galaxy install -r requirements.yml` inside this directory to install required Ansible roles.

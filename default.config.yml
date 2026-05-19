@@ -1,19 +1,40 @@
 ---
 configure_dotfiles: true
-configure_terminal: true
+configure_terminal: false
 configure_osx: true
+configure_app_preferences: true
 
 # Set to 'true' to configure the Dock via dockutil.
-configure_dock: false
-dockitems_remove: []
-# - Launchpad
-# - TV
-# - Podcasts
-# - 'App Store'
-dockitems_persist: []
-# - name: "Sublime Text"
-#   path: "/Applications/Sublime Text.app/"
-#   pos: 5
+configure_dock: true
+dockitems_remove:
+  - TV
+  - Podcasts
+  - Messages
+  - Mail
+  - Maps
+  - Photos
+  - FaceTime
+  - Phone
+  - Calendar
+  - Contacts
+  - Reminders
+  - Calendar
+  - Music
+  - Games
+  - 'iPhone Mirroring'
+dockitems_persist:
+  - name: "Google Chrome"
+    path: "/Applications/Google Chrome.app/"
+    pos: 2
+  - name: "Firefox"
+    path: "/Applications/Firefox.app/"
+    pos: 3
+  - name: "Terminal"
+    path: "/Applications/Utilities/Terminal.app/"
+    pos: 8
+  - name: "Visual Studio Code"
+    path: "/Applications/Visual Studio Code.app/"
+    pos: 9
 
 configure_sudoers: false
 sudoers_custom_config: ""
@@ -22,65 +43,80 @@ sudoers_custom_config: ""
 #   # Allow users in admin group to use sudo with no password.
 #   %admin ALL=(ALL) NOPASSWD: ALL
 
-dotfiles_repo: https://github.com/geerlingguy/dotfiles.git
+dotfiles_repo: https://github.com/sbeca/dotfiles.git
 dotfiles_repo_accept_hostkey: true
-dotfiles_repo_local_destination: ~/Development/GitHub/dotfiles
-dotfiles_repo_version: master # Replace with your default branch
+dotfiles_repo_local_destination: ~/Documents/GitHub/dotfiles
+dotfiles_repo_version: main
 dotfiles_files:
   - .zshrc
+  - .gitconfig
   - .gitignore
-  - .inputrc
+  # - .inputrc
   - .osx
-  - .vimrc
+  # - .vimrc
 
 homebrew_installed_packages:
-  # - ansible # Installed via Pip.
-  - autoconf
-  - bash-completion
-  - doxygen
-  - gettext
-  - gifsicle
+  # Yes, this seems weird to have Ansible install Ansible. But the old version of Ansible that is compatible with Python 3.9 that is provided by Xcode
+  # has issues that cause things to fail, so we need to install a newer Ansible and re-run the playbook with it after the failure to progress
+  - ansible
+  - awscli
+  - ccache
+  - cmake
+  - ffmpeg
   - git
-  - gh
-  - go
-  - gpg
-  - httpie
-  - iperf
-  - libevent
-  - sqlite
-  - nmap
-  - node
-  - nvm
-  - php
-  - pngpaste
-  - ssh-copy-id
-  - readline
-  - openssl
-  - pv
+  - git-lfs
+  - jq
+  - imagemagick
+  - ninja
+  - perl
+  - python@3.14
+  - subversion
   - wget
-  - wrk
   - zsh-history-substring-search
 
 homebrew_taps: []
 
 homebrew_cask_appdir: /Applications
 homebrew_cask_apps:
-  - chromedriver
-  - docker
-  - dropbox
+  - affinity
+  # - android-studio
+  - discord
   - firefox
   - google-chrome
   - handbrake
-  - licecap
-  - sequel-ace
+  - parallels
+  - podman-desktop
+  - prusaslicer
+  - signal
   - slack
-  - sublime-text
-  - transmit
+  - stats
+  - steam
+  - sublime-merge
+  - visual-studio-code
+  - vlc
 
 # See `geerlingguy.mac.mas` role documentation for usage instructions.
-mas_installed_apps: []
-mas_email: ""
-mas_password: ""
+mas_installed_apps:
+  - id: 497799835
+    name: Xcode
+  - id: 424389933
+    name: Final Cut Pro
+  - id: 361285480
+    name: "Keynote: Design Presentations"
+  - id: 361309726
+    name: "Pages: Create Documents"
+  - id: 361304891
+    name: "Numbers: Make Spreadsheets"
+mas_uninstalled_apps:
+  - id: 409183694
+    name: Keynote 14.5
+  - id: 409201541
+    name: Pages 14.5
+  - id: 409203825
+    name: Numbers 14.5
+  - id: 682658836
+    name: GarageBand
+mas_upgrade_all_apps: true
 
 osx_script: "~/.osx --no-restart"
 
@@ -104,23 +140,42 @@ pip_packages: []
 #   state: present # present/absent/latest, default: present
 #   version: "0.16.3" # default: N/A
 
+configure_esp: false
+esp_idf_repo: https://github.com/espressif/esp-idf.git
+esp_idf_repo_accept_hostkey: true
+esp_idf_repo_local_destination: ~/esp/esp-idf
+esp_idf_repo_version: v5.5.4
+esp_idf_chip_targets: "esp32s3,esp32c6"
+
 # Set to 'true' to configure Sublime Text.
 configure_sublime: false
 sublime_base_path: "~/Library/Application Support/Sublime Text"
 sublime_config_path: "Packages/User"
-sublime_package_control:
-  - "DocBlockr"
-  - "Dockerfile Syntax Highlighting"
-  - "FileDiffs"
-  - "GitHub Flavored Markdown Preview"
-  - "Jinja2"
-  - "Package Control"
-  - "Pretty JSON"
-  - "SublimeLinter"
-  - "SublimeLinter-contrib-yamllint"
-  - "Theme - Cobalt2"
-  - "TrailingSpaces"
-  - "WordingStatus"
+sublime_package_control: []
+  # - "DocBlockr"
+
+# Set to 'true' to configure Visual Studio Code.
+configure_vscode: true
+vscode_base_path: "~/Library/Application Support/Code"
+vscode_extension_control:
+  - "ms-dotnettools.csdevkit"
+  - "ms-dotnettools.dotnet-maui"
+  - "streetsidesoftware.code-spell-checker"
+  - "streetsidesoftware.code-spell-checker-australian-english"
+
+# Set to 'true' to configure LM Studio and OpenCode for local LLM use.
+configure_local_llm: true
+local_llm_opencode_config_path: "~/.config/opencode"
+local_llm_server_url: "http://localhost:1234/v1"
+local_llm_models:
+  - id: "qwen/qwen3.6-27b"
+    name_for_opencode: "qwen3.6-27b-gguf"
+    format: "gguf"
+    quantization: "Q8_0"
+  - id: "mlx-community/qwen3.6-27b"
+    name_for_opencode: "qwen3.6-27b-mlx"
+    format: "mlx"
+    download_url: "https://huggingface.co/mlx-community/Qwen3.6-27B-8bit"
 
 # Glob pattern to ansible task files to run after all other tasks are finished.
 post_provision_tasks: []

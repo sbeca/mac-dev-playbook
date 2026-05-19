@@ -1,0 +1,20 @@
+{
+    "azureFunctions.showProjectWarning": false,
+    "chat.commandCenter.enabled": false,
+    "chat.disableAIFeatures": true,
+    "dev.containers.dockerPath": "podman",
+    "editor.bracketPairColorization.enabled": true,
+    "editor.guides.bracketPairs": true,
+    "editor.renderWhitespace": "all",
+    "extensions.ignoreRecommendations": true,
+    "files.insertFinalNewline": true,
+    "git.openRepositoryInParentFolders": "always",
+    "idf.enableCCache": true,
+    "idf.gitPath": "/opt/homebrew/bin/git",
+    "idf.hasWalkthroughBeenShown": true,
+    "idf.telemetry": false,
+    "Lua.telemetry.enable": false,
+    "security.workspace.trust.untrustedFiles": "open",
+    "workbench.settings.showAISearchToggle": false,
+    "workbench.startupEditor": "none"
+}

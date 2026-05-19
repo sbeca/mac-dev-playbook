@@ -1,0 +1,30 @@
+---
+# We want to install some local LLM apps via homebrew, but if we're running Ansible with only the 'local-llm' tag then we don't want to install all the
+# default apps that get installed via homebrew, so we need to do some hacking up of the homebrew vars if that is the current setup we're running in
+- name: Check if homebrew tag is set.
+  set_fact:
+    homebrew_tag_is_set: true
+  tags: ['homebrew']
+
+- name: Clear out homebrew install list vars because homebrew tag is not set.
+  set_fact:
+    homebrew_installed_packages: []
+    homebrew_taps: []
+    homebrew_cask_apps: []
+  when: homebrew_tag_is_set is not defined
+  tags: ['local-llm']
+
+- name: Add local LLM packages to homebrew installed packages.
+  set_fact:
+    homebrew_installed_packages: "{{ homebrew_installed_packages | default([]) | union([ item ]) }}"
+  loop:
+    - opencode
+  tags: ['local-llm']
+
+- name: Add local LLM cask apps to homebrew cask apps.
+  set_fact:
+    homebrew_cask_apps: "{{ homebrew_cask_apps | default([]) | union([ item ]) }}"
+  loop:
+    - lm-studio
+    - opencode-desktop
+  tags: ['local-llm']

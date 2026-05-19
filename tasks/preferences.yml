@@ -1,0 +1,7 @@
+---
+- name: Ensure user preferences for specific apps are set.
+  copy:
+    src: "files/preferences/{{ item }}"
+    dest: "~/Library/Preferences/{{ item }}"
+  loop:
+    - "eu.exelban.Stats.plist"

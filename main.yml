@@ -12,10 +12,16 @@
         - "{{ playbook_dir }}/config.yml"
       tags: ['always']
 
+    - import_tasks: tasks/esp-idf-pre-tasks.yml
+      when: configure_esp
+
+    - import_tasks: tasks/local-llm-pre-tasks.yml
+      when: configure_local_llm
+
   roles:
     - role: elliotweiser.osx-command-line-tools
     - role: geerlingguy.mac.homebrew
-      tags: ['homebrew']
+      tags: ['homebrew', 'esp', 'local-llm']
     - role: geerlingguy.dotfiles
       when: configure_dotfiles
       tags: ['dotfiles']
@@ -42,9 +48,25 @@
     - import_tasks: tasks/extra-packages.yml
       tags: ['extra-packages']
 
+    - import_tasks: tasks/esp-idf.yml
+      when: configure_esp
+      tags: ['esp']
+
     - import_tasks: tasks/sublime-text.yml
       when: configure_sublime
       tags: ['sublime-text']
+
+    - import_tasks: tasks/vscode.yml
+      when: configure_vscode
+      tags: ['vscode']
+
+    - import_tasks: tasks/preferences.yml
+      when: configure_app_preferences
+      tags: ['preferences']
+
+    - import_tasks: tasks/local-llm.yml
+      when: configure_local_llm
+      tags: ['local-llm']
 
     - name: Run post-provision task files in a block.
       tags: ['post']

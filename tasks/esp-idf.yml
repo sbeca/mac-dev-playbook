@@ -1,0 +1,15 @@
+---
+# TODO: Change ESP-IDF version installing from the repo method commented out below to instead use EIM CLI
+
+# - name: Ensure esp-idf repository is cloned locally.
+#   git:
+#     repo: "{{ esp_idf_repo }}"
+#     dest: "{{ esp_idf_repo_local_destination }}"
+#     version: "{{ esp_idf_repo_version }}"
+#     accept_hostkey: "{{ esp_idf_repo_accept_hostkey }}"
+#   register: esp_clone_result
+#   become: false
+
+# - name: Ensure esp-idf tools are installed for current repository version.
+#   command: "{{ esp_idf_repo_local_destination }}/install.sh {{ esp_idf_chip_targets }}"
+#   when: esp_clone_result.before != esp_clone_result.after

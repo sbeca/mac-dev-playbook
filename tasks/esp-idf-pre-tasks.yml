@@ -1,0 +1,50 @@
+---
+# We want to install some ESP-related things via homebrew, but if we're running Ansible with only the 'esp' tag then we don't want to install all the
+# default apps that get installed via homebrew, so we need to do some hacking up of the homebrew vars if that is the current setup we're running in
+- name: Check if homebrew tag is set.
+  set_fact:
+    homebrew_tag_is_set: true
+  tags: ['homebrew']
+
+- name: Clear out homebrew install list vars because homebrew tag is not set.
+  set_fact:
+    homebrew_installed_packages: []
+    homebrew_taps: []
+    homebrew_cask_apps: []
+  when: homebrew_tag_is_set is not defined
+  tags: ['esp']
+
+- name: Add ESP-related packages to homebrew installed packages.
+  set_fact:
+    homebrew_installed_packages: "{{ homebrew_installed_packages | default([]) | union([ item ]) }}"
+  loop:
+    - dfu-util
+    - eim
+    - qemu
+  tags: ['esp']
+
+- name: Add ESP-related taps to homebrew taps.
+  set_fact:
+    homebrew_taps: "{{ homebrew_taps | default([]) | union([ item ]) }}"
+  loop:
+    - espressif/eim
+  tags: ['esp']
+
+- name: Add ESP-related cask apps to homebrew cask apps.
+  set_fact:
+    homebrew_cask_apps: "{{ homebrew_cask_apps | default([]) | union([ item ]) }}"
+  loop:
+    - eim-gui
+    - ftdi-vcp-driver
+    - silicon-labs-vcp-driver
+  tags: ['esp']
+
+# NOTE: The following task won't do anything if the 'vscode' Ansible tag isn't active in the current run. That is just the way
+# things need to be for now, as trying to make sure that all the Ansible dependencies are right so that VS Code is installed and
+# configured enough to be able to install extensions, when the 'vscode' tag isn't active, is just too much for me right now
+- name: Add ESP-related extensions to VS Code extensions.
+  set_fact:
+    vscode_extension_control: "{{ vscode_extension_control | default([]) | union([ item ]) }}"
+  loop:
+    - "espressif.esp-idf-extension"
+  tags: ['esp']
