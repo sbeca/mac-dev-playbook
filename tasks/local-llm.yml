@@ -1,4 +1,107 @@
 ---
+- name: Ensure custom models directory exists.
+  file:
+    path: "{{ local_llm_models_path | expanduser }}"
+    state: directory
+    mode: "0755"
+  become: false
+
+- name: Check if LM Studio settings file exists.
+  ansible.builtin.stat:
+    path: "{{ local_llm_lm_studio_config_path | expanduser }}"
+  register: _lmstudio_settings_stat
+
+- name: Read existing LM Studio settings.
+  when: _lmstudio_settings_stat.stat.exists
+  ansible.builtin.slurp:
+    src: "{{ local_llm_lm_studio_config_path | expanduser }}"
+  register: _lmstudio_settings_raw
+  become: false
+
+- name: Set default LM Studio settings.
+  ansible.builtin.set_fact:
+    _lmstudio_settings: >-
+      {{ (_lmstudio_settings_raw.content | b64decode | from_json) if _lmstudio_settings_raw.content is defined and _lmstudio_settings_raw.content else {} }}
+
+- name: Update LM Studio downloads folder.
+  ansible.builtin.copy:
+    content: "{{ _lmstudio_settings | combine({ 'downloadsFolder': local_llm_models_path | expanduser }) | to_nice_json }}"
+    dest: "{{ local_llm_lm_studio_config_path | expanduser }}"
+    mode: "0644"
+  become: false
+  when: "_lmstudio_settings.get('downloadsFolder') != (local_llm_models_path | expanduser)"
+
+- name: Ensure oMLX config directory exists.
+  file:
+    path: "{{ local_llm_omlx_config_path | expanduser }}"
+    state: directory
+    mode: "0755"
+  become: false
+
+- name: Check if oMLX settings file exists.
+  ansible.builtin.stat:
+    path: "{{ local_llm_omlx_config_path | expanduser }}/settings.json"
+  register: _omlx_settings_stat
+
+- name: Read existing oMLX settings.
+  when: _omlx_settings_stat.stat.exists
+  ansible.builtin.slurp:
+    src: "{{ local_llm_omlx_config_path | expanduser }}/settings.json"
+  register: _omlx_settings_raw
+  become: false
+
+- name: Set default oMLX settings.
+  ansible.builtin.set_fact:
+    _omlx_settings: >-
+      {{ (_omlx_settings_raw.content | b64decode | from_json) if _omlx_settings_raw.content is defined and _omlx_settings_raw.content else {} }}
+
+- name: Load oMLX settings template.
+  ansible.builtin.set_fact:
+    _omlx_settings_template: "{{ lookup('template', 'templates/omlx_settings.json.j2') | from_json }}"
+
+- name: Merge oMLX settings.
+  ansible.builtin.set_fact:
+    _omlx_settings_merged: "{{ _omlx_settings_template | combine(_omlx_settings, recursive=True) }}"
+
+- name: Write oMLX settings.
+  ansible.builtin.copy:
+    content: "{{ _omlx_settings_merged | to_nice_json(indent=2) }}"
+    dest: "{{ local_llm_omlx_config_path | expanduser }}/settings.json"
+    mode: "0644"
+  become: false
+
+- name: Check if oMLX model settings file exists.
+  ansible.builtin.stat:
+    path: "{{ local_llm_omlx_config_path | expanduser }}/model_settings.json"
+  register: _omlx_model_settings_stat
+
+- name: Read existing oMLX model settings.
+  when: _omlx_model_settings_stat.stat.exists
+  ansible.builtin.slurp:
+    src: "{{ local_llm_omlx_config_path | expanduser }}/model_settings.json"
+  register: _omlx_model_settings_raw
+  become: false
+
+- name: Set default oMLX model settings.
+  ansible.builtin.set_fact:
+    _omlx_model_settings: >-
+      {{ (_omlx_model_settings_raw.content | b64decode | from_json) if _omlx_model_settings_raw.content is defined and _omlx_model_settings_raw.content else {} }}
+
+- name: Load oMLX model settings template.
+  ansible.builtin.set_fact:
+    _omlx_model_settings_template: "{{ lookup('template', 'templates/omlx_model_settings.json.j2') | from_json }}"
+
+- name: Merge oMLX model settings.
+  ansible.builtin.set_fact:
+    _omlx_model_settings_merged: "{{ _omlx_model_settings_template | combine(_omlx_model_settings, recursive=True) }}"
+
+- name: Write oMLX model settings.
+  ansible.builtin.copy:
+    content: "{{ _omlx_model_settings_merged | to_nice_json(indent=2) }}"
+    dest: "{{ local_llm_omlx_config_path | expanduser }}/model_settings.json"
+    mode: "0644"
+  become: false
+
 - name: Ensure OpenCode config directory exists.
   file:
     path: "{{ local_llm_opencode_config_path | expanduser }}"
@@ -47,11 +150,42 @@
   changed_when: "_lms_runtime_result.rc != 0 and 'already installed' not in _lms_runtime_result.stdout | lower"
   become: false
 
-- name: Download LM Studio models.
-  ansible.builtin.command: "lms get {{ item.download_url if item.download_url is defined else item.id ~ ('@' ~ item.quantization if item.quantization is defined else '') }} --{{ item.format }}"
-  register: _lms_model_result
-  changed_when: "_lms_model_result.rc != 0 and 'already downloaded' not in _lms_model_result.stdout | lower and 'up to date' not in _lms_model_result.stdout | lower"
-  loop: "{{ local_llm_models }}"
+- name: Check which GGUF models need downloading via hf CLI.
+  ansible.builtin.command: >
+    hf download --local-dir "{{ local_llm_models_path | expanduser }}/{{ item.id }}" --format agent --dry-run "{{ item.id }}" {{ item.hf_filenames | default(omit) }}
+  loop: "{{ local_llm_models | selectattr('format', 'equalto', 'gguf') | list }}"
   loop_control:
-    label: "{{ item.id }}{{ '@' ~ item.quantization if item.quantization is defined else '' }}"
+    label: "{{ item.id }}"
   become: false
+  register: _hf_download_gguf_dry_run_result
+  changed_when: false
+
+- name: Download GGUF models via hf CLI.
+  ansible.builtin.command: >
+    hf download --local-dir "{{ local_llm_models_path | expanduser }}/{{ item.id }}" --format agent "{{ item.id }}" {{ item.hf_filenames | default(omit) }}
+  loop: "{{ _hf_download_gguf_dry_run_result.results | rejectattr('stdout', 'search', '\\[dry-run\\] Will download 0 files') | list }}"
+  loop_control:
+    label: "{{ item.item.id }}"
+  become: false
+  register: _hf_download_result
+  changed_when: _hf_download_result.rc == 0
+
+- name: Check which MLX models need downloading via hf CLI.
+  ansible.builtin.command: >
+    hf download --local-dir "{{ local_llm_models_path | expanduser }}/{{ item.id }}" --format agent --dry-run "{{ item.id }}" {{ item.hf_filenames | default(omit) }}
+  loop: "{{ local_llm_models | selectattr('format', 'equalto', 'mlx') | list }}"
+  loop_control:
+    label: "{{ item.id }}"
+  become: false
+  register: _hf_download_mlx_dry_run_result
+  changed_when: false
+
+- name: Download MLX models via hf CLI.
+  ansible.builtin.command: >
+    hf download --local-dir "{{ local_llm_models_path | expanduser }}/{{ item.id }}" --format agent "{{ item.id }}" {{ item.hf_filenames | default(omit) }}
+  loop: "{{ _hf_download_mlx_dry_run_result.results | rejectattr('stdout', 'search', '\\[dry-run\\] Will download 0 files') | list }}"
+  loop_control:
+    label: "{{ item.item.id }}"
+  become: false
+  register: _hf_download_result
+  changed_when: _hf_download_result.rc == 0

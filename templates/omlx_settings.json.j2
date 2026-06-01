@@ -1,0 +1,98 @@
+{
+  "version": "1.0",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "log_level": "info",
+    "cors_origins": [
+      "*"
+    ],
+    "server_aliases": [
+      "localhost",
+      "127.0.0.1"
+    ],
+    "sse_keepalive_mode": "chunk"
+  },
+  "model": {
+    "model_dirs": [
+      "{{ local_llm_models_path | ansible.builtin.expanduser }}"
+    ],
+    "model_dir": "{{ local_llm_models_path | ansible.builtin.expanduser }}",
+    "model_fallback": false
+  },
+  "memory": {
+    "prefill_memory_guard": true,
+    "memory_guard_tier": "balanced",
+    "memory_guard_custom_ceiling_gb": 0.0,
+    "soft_threshold": 0.85,
+    "hard_threshold": 0.95,
+    "prefill_safe_zone_ratio": 0.8,
+    "prefill_min_chunk_tokens": 32
+  },
+  "scheduler": {
+    "max_concurrent_requests": 8,
+    "chunked_prefill": false
+  },
+  "cache": {
+    "enabled": true,
+    "hot_cache_only": false,
+    "ssd_cache_dir": "/Users/{{ ansible_facts['env'].USER }}/.omlx/cache",
+    "ssd_cache_max_size": "185GB",
+    "hot_cache_max_size": "12GB",
+    "initial_cache_blocks": 256
+  },
+  "auth": {
+    "skip_api_key_verification": true,
+    "sub_keys": []
+  },
+  "mcp": {
+    "config_path": null
+  },
+  "huggingface": {
+    "endpoint": ""
+  },
+  "modelscope": {
+    "endpoint": ""
+  },
+  "network": {
+    "http_proxy": "",
+    "https_proxy": "",
+    "no_proxy": "",
+    "ca_bundle": ""
+  },
+  "sampling": {
+    "max_context_window": 65536,
+    "max_tokens": 65536,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 0,
+    "repetition_penalty": 1.0
+  },
+  "logging": {
+    "log_dir": null,
+    "retention_days": 7
+  },
+  "claude_code": {
+    "context_scaling_enabled": false,
+    "target_context_size": 200000,
+    "mode": "cloud",
+    "opus_model": null,
+    "sonnet_model": null,
+    "haiku_model": null
+  },
+  "integrations": {
+    "codex_model": null,
+    "opencode_model": null,
+    "openclaw_model": null,
+    "hermes_model": null,
+    "pi_model": null,
+    "copilot_model": null,
+    "openclaw_tools_profile": "coding"
+  },
+  "ui": {
+    "language": "en"
+  },
+  "idle_timeout": {
+    "idle_timeout_seconds": null
+  }
+}

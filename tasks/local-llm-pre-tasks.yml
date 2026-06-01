@@ -18,7 +18,16 @@
   set_fact:
     homebrew_installed_packages: "{{ homebrew_installed_packages | default([]) | union([ item ]) }}"
   loop:
+    - hf
+    - omlx
     - opencode
+  tags: ['local-llm']
+
+- name: Add local LLM related taps to homebrew taps.
+  set_fact:
+    homebrew_taps: "{{ homebrew_taps | default([]) | union([ item ]) }}"
+  loop:
+    - { name: 'jundot/omlx', url: 'https://github.com/jundot/omlx' }
   tags: ['local-llm']
 
 - name: Add local LLM cask apps to homebrew cask apps.

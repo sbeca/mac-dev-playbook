@@ -163,19 +163,21 @@ vscode_extension_control:
   - "streetsidesoftware.code-spell-checker"
   - "streetsidesoftware.code-spell-checker-australian-english"
 
-# Set to 'true' to configure LM Studio and OpenCode for local LLM use.
+# Set to 'true' to configure LM Studio/oMLX and OpenCode for local LLM use.
 configure_local_llm: true
+local_llm_models_path: "~/.ai/models"
+local_llm_lm_studio_config_path: "~/.lmstudio/settings.json"
+local_llm_omlx_config_path: "~/.omlx"
 local_llm_opencode_config_path: "~/.config/opencode"
 local_llm_server_url: "http://localhost:1234/v1"
 local_llm_models:
-  - id: "qwen/qwen3.6-27b"
+  - id: "lmstudio-community/Qwen3.6-27B-GGUF"
     name_for_opencode: "qwen3.6-27b-gguf"
     format: "gguf"
-    quantization: "Q8_0"
-  - id: "mlx-community/qwen3.6-27b"
+    hf_filenames: "Qwen3.6-27B-Q8_0.gguf mmproj-Qwen3.6-27B-BF16.gguf"
+  - id: "mlx-community/Qwen3.6-27B-8bit"
     name_for_opencode: "qwen3.6-27b-mlx"
     format: "mlx"
-    download_url: "https://huggingface.co/mlx-community/Qwen3.6-27B-8bit"
 
 # Glob pattern to ansible task files to run after all other tasks are finished.
 post_provision_tasks: []
